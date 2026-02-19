@@ -1,0 +1,40 @@
+{
+  "name": "volterra-semantic-platform",
+  "version": "1.0.0",
+  "description": "Semantic Search Platform with Edge Functions",
+  "type": "module",
+  "scripts": {
+    "dev": "supabase functions serve --no-verify-jwt",
+    "deploy": "echo 'ERROR: Use deploy:gpt, deploy:cron, or deploy:util instead (--no-verify-jwt required)' && exit 1",
+    "deploy:verify": "curl -sf -o /dev/null -w '%{http_code}' -X POST 'https://your-project.supabase.co/functions/v1/gpt-google-ads' -H 'Content-Type: application/json' -d '{\"action\":\"accounts\"}' | grep -q 401 && echo 'PASS: JWT gate disabled (got 401 from function auth, not Supabase)' || echo 'FAIL: Got unexpected response - check --no-verify-jwt'",
+    "deploy:all": "npm run deploy:gpt && npm run deploy:cron && npm run deploy:util",
+    "deploy:gpt": "for f in gpt-due-diligence gpt-google-ads gpt-hubspot gpt-leadership-coach gpt-marketing gpt-slack-insights; do supabase functions deploy $f --no-verify-jwt; done",
+    "deploy:cron": "for f in cron-firecrawl-research cron-google-ads-sync cron-health-check cron-hubspot-ingest cron-internal-patterns cron-slack-ingest; do supabase functions deploy $f --no-verify-jwt; done",
+    "deploy:util": "for f in generate-embedding ingest-marketing-doc; do supabase functions deploy $f --no-verify-jwt; done",
+    "db:push": "supabase db push",
+    "db:diff": "supabase db diff",
+    "db:reset": "supabase db reset",
+    "link": "supabase link --project-ref your-supabase-project-id",
+    "ingest:buzzy": "npx tsx scripts/ingest-buzzy.ts",
+    "ingest:leadership-coach": "npx tsx scripts/ingest-leadership-coach.ts",
+    "sync:google-ads": "npx tsx scripts/sync-google-ads-data.ts",
+    "sync:google-ads-keywords": "npx tsx scripts/sync-google-ads-keywords.ts",
+    "sync:google-ads-direct": "npx tsx scripts/sync-google-ads-direct.ts",
+    "ingest:slack": "npx tsx scripts/ingest-slack.ts",
+    "ingest:hubspot": "npx tsx scripts/ingest-hubspot.ts",
+    "ingest:marketing": "npx tsx scripts/ingest-marketing.ts"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.48.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "google-ads-api": "^21.0.1",
+    "openai": "^4.76.0",
+    "pdf-parse": "^1.1.1"
+  },
+  "author": "Adrian Marten"
+}

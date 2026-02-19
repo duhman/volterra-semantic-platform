@@ -1,0 +1,1029 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Google Ads Analytics API",
+    "description": "Campaign analytics and insights for Google Ads accounts. Supports multiple markets: Norway (YOUR_GOOGLE_ADS_CUSTOMER_ID, NOK) and Sweden (YOUR_GOOGLE_ADS_CUSTOMER_ID, SEK). Includes period comparison (MoM/YoY), search terms analysis, RSA ads analysis, Quality Score optimization, and budget recommendations.",
+    "version": "2.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://your-project.supabase.co/functions/v1"
+    }
+  ],
+  "paths": {
+    "/gpt-google-ads": {
+      "post": {
+        "operationId": "googleAdsQuery",
+        "summary": "Query Google Ads data",
+        "description": "Get accounts, campaigns, insights, keywords, period comparisons, search terms, ads, quality scores, budget analysis, or ad improvements from Google Ads",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleAdsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleAdsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "GoogleAdsRequest": {
+        "type": "object",
+        "required": ["action"],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "accounts",
+              "campaigns",
+              "insights",
+              "keywords",
+              "compare",
+              "search_terms",
+              "ads",
+              "quality_scores",
+              "budget_analysis",
+              "ad_improvements",
+              "asset_analysis",
+              "pattern_library",
+              "search_patterns",
+              "competitor_gaps"
+            ],
+            "description": "The type of data to retrieve. Phase 1: accounts, campaigns, insights, keywords, compare, search_terms. Phase 2: ads (RSA with ad strength), quality_scores (QS components), budget_analysis (utilization + recommendations), ad_improvements (suggestions). Phase 3: asset_analysis (per-headline/description performance with CTR index). Phase 4: pattern_library (winning messaging patterns from internal top performers and competitor research). Phase 5: search_patterns (semantic search for similar patterns), competitor_gaps (find competitor messaging Volterra isn't using)."
+          },
+          "customerId": {
+            "type": "string",
+            "description": "Google Ads customer ID. Norway: YOUR_GOOGLE_ADS_CUSTOMER_ID (NOK), Sweden: YOUR_GOOGLE_ADS_CUSTOMER_ID (SEK). Required for all actions except 'accounts'."
+          },
+          "startDate": {
+            "type": "string",
+            "description": "Start date for metrics (YYYY-MM-DD). For campaigns/insights/keywords: defaults to 30 days ago. For search_terms: defaults to 7 days ago."
+          },
+          "endDate": {
+            "type": "string",
+            "description": "End date for metrics (YYYY-MM-DD). Defaults to today."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return. Defaults: keywords=20, search_terms=50, ads=20, quality_scores=50."
+          },
+          "orderBy": {
+            "type": "string",
+            "enum": ["impressions", "clicks", "cost", "conversions", "ctr"],
+            "description": "Sort results by this metric. Defaults to impressions."
+          },
+          "minImpressions": {
+            "type": "integer",
+            "description": "Minimum impressions filter. For search_terms: defaults to 10. For quality_scores: defaults to 100."
+          },
+          "adStrengthFilter": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "excludeExcellent",
+                  "needsImprovement",
+                  "belowAverage"
+                ],
+                "description": "Convenience shortcuts: excludeExcellent (GOOD/AVERAGE/POOR/PENDING), needsImprovement (AVERAGE/POOR/PENDING), belowAverage (POOR/PENDING)"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["EXCELLENT", "GOOD", "AVERAGE", "POOR", "PENDING"]
+                },
+                "description": "Explicit list of ad strengths to include"
+              }
+            ],
+            "description": "Filter ads by ad strength (for 'ads' action). Use shortcuts like 'excludeExcellent' or explicit arrays like ['POOR', 'AVERAGE']."
+          },
+          "qualityScoreMax": {
+            "type": "integer",
+            "description": "Maximum Quality Score filter (for 'quality_scores' action). Use 7 to show keywords with QS <= 7 that need optimization."
+          },
+          "excludeExcellent": {
+            "type": "boolean",
+            "description": "Exclude ads with EXCELLENT strength (for 'ad_improvements' action). Defaults to true."
+          },
+          "period1Start": {
+            "type": "string",
+            "description": "Start date of first period for compare action (YYYY-MM-DD). Example: '2026-01-01' for January comparison."
+          },
+          "period1End": {
+            "type": "string",
+            "description": "End date of first period for compare action (YYYY-MM-DD). Example: '2026-01-31' for full January."
+          },
+          "period2Start": {
+            "type": "string",
+            "description": "Start date of second period for compare action (YYYY-MM-DD). Example: '2025-12-01' for December comparison."
+          },
+          "period2End": {
+            "type": "string",
+            "description": "End date of second period for compare action (YYYY-MM-DD). Example: '2025-12-31' for full December."
+          },
+          "fieldType": {
+            "type": "string",
+            "enum": ["HEADLINE", "DESCRIPTION"],
+            "description": "Filter by asset type (for 'asset_analysis' action). Omit to include both headlines and descriptions."
+          },
+          "analysisType": {
+            "type": "string",
+            "enum": ["all", "underperformers", "top_performers"],
+            "description": "Filter by performance tier (for 'asset_analysis' action). 'underperformers' = CTR index <0.9, 'top_performers' = CTR index >1.1. Defaults to 'all'."
+          },
+          "patternType": {
+            "type": "string",
+            "enum": [
+              "cta",
+              "benefit",
+              "urgency",
+              "social_proof",
+              "price",
+              "feature"
+            ],
+            "description": "Filter by pattern type (for 'pattern_library' action). cta=call-to-action, benefit=value propositions, urgency=scarcity language, social_proof=testimonials/trust signals, price=pricing mentions, feature=product features."
+          },
+          "sourceType": {
+            "type": "string",
+            "enum": ["all", "internal", "competitor", "industry_research"],
+            "description": "Filter by pattern source (for 'pattern_library' action). 'internal'=from top-performing ads, 'competitor'=from competitor landing pages, 'industry_research'=general research. Defaults to 'all'."
+          },
+          "market": {
+            "type": "string",
+            "enum": ["NO", "SE"],
+            "description": "Filter by market (for 'pattern_library', 'search_patterns', 'competitor_gaps' actions). NO=Norway, SE=Sweden. Omit for patterns applicable to both markets."
+          },
+          "query": {
+            "type": "string",
+            "description": "Free-text query for semantic pattern search (for 'search_patterns' action). Example: 'Start charging today' to find similar messaging patterns."
+          },
+          "similarityThreshold": {
+            "type": "number",
+            "description": "Similarity threshold for gap analysis (for 'competitor_gaps' action). Patterns with closest internal match below this threshold are considered 'gaps'. Default: 0.85. Lower values = stricter gaps."
+          }
+        }
+      },
+      "GoogleAdsResponse": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Account"
+            }
+          },
+          "customerId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency code for this account (NOK, SEK, etc.)"
+          },
+          "dateRange": {
+            "$ref": "#/components/schemas/DateRange"
+          },
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Campaign"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Summary"
+          },
+          "performance": {
+            "$ref": "#/components/schemas/Performance"
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Keyword"
+            }
+          },
+          "searchTerms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchTerm"
+            },
+            "description": "Search terms (actual user queries) with metrics. Use for negative keyword analysis."
+          },
+          "ads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ad"
+            },
+            "description": "RSA ads with headlines, descriptions, ad strength, and performance metrics."
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Asset"
+            },
+            "description": "Individual headline/description assets with CTR index and performance tiers (for asset_analysis action)."
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pattern"
+            },
+            "description": "Messaging patterns from top performers and competitor research (for pattern_library and search_patterns actions)."
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompetitorGap"
+            },
+            "description": "Competitor patterns with no close internal match (for competitor_gaps action)."
+          },
+          "query": {
+            "type": "string",
+            "description": "The search query used (for search_patterns action)"
+          },
+          "patternStats": {
+            "$ref": "#/components/schemas/PatternStats",
+            "description": "Summary statistics for the pattern library."
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/PeriodComparison",
+            "description": "Period-over-period comparison with trends and change percentages."
+          },
+          "period1": {
+            "$ref": "#/components/schemas/DateRange",
+            "description": "First period date range (for compare action)"
+          },
+          "period2": {
+            "$ref": "#/components/schemas/DateRange",
+            "description": "Second period date range (for compare action)"
+          },
+          "analysisGuidance": {
+            "type": "object",
+            "description": "Contextual guidance for interpreting results"
+          },
+          "filters": {
+            "type": "object",
+            "description": "Applied filters for the query"
+          },
+          "orderBy": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "Account": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "campaignCount": {
+            "type": "integer"
+          },
+          "lastUpdated": {
+            "type": "string"
+          }
+        }
+      },
+      "DateRange": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          }
+        }
+      },
+      "Campaign": {
+        "type": "object",
+        "properties": {
+          "campaignId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "budget": {
+            "type": "string"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/CampaignMetrics"
+          }
+        }
+      },
+      "CampaignMetrics": {
+        "type": "object",
+        "properties": {
+          "impressions": {
+            "type": "integer"
+          },
+          "clicks": {
+            "type": "integer"
+          },
+          "cost": {
+            "type": "string"
+          },
+          "conversions": {
+            "type": "number"
+          },
+          "conversionValue": {
+            "type": "number"
+          },
+          "ctr": {
+            "type": "string"
+          },
+          "cpc": {
+            "type": "string"
+          },
+          "cpa": {
+            "type": "string"
+          },
+          "roas": {
+            "type": "string"
+          }
+        }
+      },
+      "Keyword": {
+        "type": "object",
+        "properties": {
+          "keywordId": {
+            "type": "string"
+          },
+          "keywordText": {
+            "type": "string"
+          },
+          "matchType": {
+            "type": "string"
+          },
+          "campaignName": {
+            "type": "string"
+          },
+          "adGroupName": {
+            "type": "string"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/KeywordMetrics"
+          }
+        }
+      },
+      "KeywordMetrics": {
+        "type": "object",
+        "properties": {
+          "impressions": {
+            "type": "integer"
+          },
+          "clicks": {
+            "type": "integer"
+          },
+          "cost": {
+            "type": "string"
+          },
+          "conversions": {
+            "type": "number"
+          },
+          "conversionValue": {
+            "type": "number"
+          },
+          "ctr": {
+            "type": "string"
+          },
+          "cpc": {
+            "type": "string"
+          },
+          "cpa": {
+            "type": "string"
+          }
+        }
+      },
+      "SearchTerm": {
+        "type": "object",
+        "description": "An actual search query that triggered an ad",
+        "properties": {
+          "searchTerm": {
+            "type": "string",
+            "description": "The actual user search query"
+          },
+          "matchType": {
+            "type": "string",
+            "description": "How the query matched (EXACT, PHRASE, BROAD)"
+          },
+          "campaignId": {
+            "type": "string"
+          },
+          "adGroupId": {
+            "type": "string"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/SearchTermMetrics"
+          }
+        }
+      },
+      "SearchTermMetrics": {
+        "type": "object",
+        "properties": {
+          "impressions": {
+            "type": "integer"
+          },
+          "clicks": {
+            "type": "integer"
+          },
+          "cost": {
+            "type": "string"
+          },
+          "conversions": {
+            "type": "number"
+          },
+          "conversionValue": {
+            "type": "number"
+          },
+          "ctr": {
+            "type": "string"
+          },
+          "cpc": {
+            "type": "string"
+          }
+        }
+      },
+      "PeriodComparison": {
+        "type": "object",
+        "description": "Comparison metrics between two time periods",
+        "properties": {
+          "impressions": {
+            "$ref": "#/components/schemas/ComparisonMetric"
+          },
+          "clicks": {
+            "$ref": "#/components/schemas/ComparisonMetric"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/ComparisonMetric"
+          },
+          "conversions": {
+            "$ref": "#/components/schemas/ComparisonMetric"
+          },
+          "conversion_value": {
+            "$ref": "#/components/schemas/ComparisonMetric"
+          },
+          "ctr": {
+            "$ref": "#/components/schemas/ComparisonMetric"
+          },
+          "cpc": {
+            "$ref": "#/components/schemas/ComparisonMetric"
+          },
+          "roas": {
+            "$ref": "#/components/schemas/ComparisonMetric"
+          }
+        }
+      },
+      "ComparisonMetric": {
+        "type": "object",
+        "properties": {
+          "period1": {
+            "type": "string",
+            "description": "Formatted value for period 1 (current/recent)"
+          },
+          "period2": {
+            "type": "string",
+            "description": "Formatted value for period 2 (baseline/previous)"
+          },
+          "change": {
+            "type": "string",
+            "description": "Absolute change (e.g., '+1,234' or '-500')"
+          },
+          "changePercent": {
+            "type": "string",
+            "description": "Percentage change (e.g., '+15.3%' or '-8.2%')"
+          },
+          "trend": {
+            "type": "string",
+            "description": "Visual trend indicator: ↑ (up), ↓ (down), or → (flat)"
+          }
+        }
+      },
+      "Summary": {
+        "type": "object",
+        "properties": {
+          "totalImpressions": {
+            "type": "integer"
+          },
+          "totalClicks": {
+            "type": "integer"
+          },
+          "totalSpend": {
+            "type": "string"
+          },
+          "totalConversions": {
+            "type": "number"
+          },
+          "totalConversionValue": {
+            "type": "number"
+          }
+        }
+      },
+      "Performance": {
+        "type": "object",
+        "properties": {
+          "avgCtr": {
+            "type": "string"
+          },
+          "avgCpc": {
+            "type": "string"
+          },
+          "avgCpa": {
+            "type": "string"
+          },
+          "overallRoas": {
+            "type": "string"
+          }
+        }
+      },
+      "Ad": {
+        "type": "object",
+        "description": "Responsive Search Ad with creative assets and performance",
+        "properties": {
+          "adId": {
+            "type": "string"
+          },
+          "adType": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "adStrength": {
+            "type": "string",
+            "description": "EXCELLENT, GOOD, AVERAGE, POOR, or PENDING"
+          },
+          "creative": {
+            "type": "object",
+            "properties": {
+              "headlines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": { "type": "string" },
+                    "pinnedField": { "type": "string" }
+                  }
+                }
+              },
+              "descriptions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": { "type": "string" },
+                    "pinnedField": { "type": "string" }
+                  }
+                }
+              },
+              "headlineCount": { "type": "integer" },
+              "descriptionCount": { "type": "integer" },
+              "finalUrls": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          },
+          "placement": {
+            "type": "object",
+            "properties": {
+              "campaignName": { "type": "string" },
+              "adGroupName": { "type": "string" }
+            }
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/CampaignMetrics"
+          }
+        }
+      },
+      "QualityScoreKeyword": {
+        "type": "object",
+        "description": "Keyword with Quality Score breakdown",
+        "properties": {
+          "keywordId": { "type": "string" },
+          "keywordText": { "type": "string" },
+          "matchType": { "type": "string" },
+          "placement": {
+            "type": "object",
+            "properties": {
+              "campaignName": { "type": "string" },
+              "adGroupName": { "type": "string" }
+            }
+          },
+          "qualityScore": {
+            "type": "object",
+            "properties": {
+              "overall": {
+                "type": "integer",
+                "description": "Quality Score 1-10"
+              },
+              "components": {
+                "type": "object",
+                "properties": {
+                  "adRelevance": {
+                    "type": "string",
+                    "description": "BELOW_AVERAGE, AVERAGE, or ABOVE_AVERAGE"
+                  },
+                  "landingPageExperience": {
+                    "type": "string",
+                    "description": "BELOW_AVERAGE, AVERAGE, or ABOVE_AVERAGE"
+                  },
+                  "expectedCtr": {
+                    "type": "string",
+                    "description": "BELOW_AVERAGE, AVERAGE, or ABOVE_AVERAGE"
+                  }
+                }
+              }
+            }
+          },
+          "improvementPriority": {
+            "type": "string",
+            "description": "HIGH, MEDIUM, or LOW based on QS and impressions"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/KeywordMetrics"
+          }
+        }
+      },
+      "BudgetCampaign": {
+        "type": "object",
+        "description": "Campaign budget utilization analysis",
+        "properties": {
+          "campaignId": { "type": "string" },
+          "campaignName": { "type": "string" },
+          "status": { "type": "string" },
+          "budget": {
+            "type": "object",
+            "properties": {
+              "avgDaily": { "type": "string" },
+              "avgDailySpend": { "type": "string" },
+              "totalBudget": { "type": "string" },
+              "totalSpend": { "type": "string" }
+            }
+          },
+          "utilization": {
+            "type": "object",
+            "properties": {
+              "avgPercent": { "type": "string" },
+              "daysLimited": { "type": "integer" },
+              "totalDays": { "type": "integer" }
+            }
+          },
+          "performance": {
+            "type": "object",
+            "properties": {
+              "conversions": { "type": "number" },
+              "conversionValue": { "type": "number" },
+              "roas": { "type": "string" }
+            }
+          },
+          "recommendation": {
+            "type": "string",
+            "description": "INCREASE_BUDGET, INVESTIGATE, EXPAND_TARGETING, REDUCE_OR_PAUSE, or MAINTAIN"
+          }
+        }
+      },
+      "AdImprovement": {
+        "type": "object",
+        "description": "Ad with improvement suggestions",
+        "properties": {
+          "adId": { "type": "string" },
+          "adStrength": { "type": "string" },
+          "creative": {
+            "type": "object",
+            "properties": {
+              "headlineCount": { "type": "integer" },
+              "descriptionCount": { "type": "integer" },
+              "hasPinning": { "type": "boolean" }
+            }
+          },
+          "placement": {
+            "type": "object",
+            "properties": {
+              "campaignName": { "type": "string" },
+              "adGroupName": { "type": "string" }
+            }
+          },
+          "metrics": {
+            "type": "object",
+            "properties": {
+              "impressions": { "type": "integer" },
+              "clicks": { "type": "integer" },
+              "ctr": { "type": "string" }
+            }
+          },
+          "suggestions": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Specific improvement suggestions for this ad"
+          },
+          "assetAnalysis": {
+            "type": "object",
+            "description": "Asset-level performance analysis (Phase 3, when data available)",
+            "properties": {
+              "optimizationScore": {
+                "type": "number",
+                "description": "0-100 score based on asset mix (50=average, >70=good, <30=needs work)"
+              },
+              "headlines": {
+                "type": "object",
+                "properties": {
+                  "total": { "type": "integer" },
+                  "top": {
+                    "type": "integer",
+                    "description": "Headlines with CTR >130% of ad average"
+                  },
+                  "poor": {
+                    "type": "integer",
+                    "description": "Headlines with CTR <70% of ad average"
+                  },
+                  "best": {
+                    "type": "string",
+                    "description": "Best performing headline text"
+                  },
+                  "worst": {
+                    "type": "string",
+                    "description": "Worst performing headline text"
+                  }
+                }
+              },
+              "descriptions": {
+                "type": "object",
+                "properties": {
+                  "total": { "type": "integer" },
+                  "top": { "type": "integer" },
+                  "poor": { "type": "integer" },
+                  "best": { "type": "string" },
+                  "worst": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Asset": {
+        "type": "object",
+        "description": "Individual headline or description with performance metrics",
+        "properties": {
+          "assetId": { "type": "string" },
+          "fieldType": {
+            "type": "string",
+            "enum": ["HEADLINE", "DESCRIPTION"]
+          },
+          "text": { "type": "string" },
+          "pinnedPosition": {
+            "type": "integer",
+            "description": "Position 1, 2, or 3 if pinned, null otherwise"
+          },
+          "placement": {
+            "type": "object",
+            "properties": {
+              "adId": { "type": "string" },
+              "campaignName": { "type": "string" },
+              "adGroupName": { "type": "string" }
+            }
+          },
+          "metrics": {
+            "type": "object",
+            "properties": {
+              "impressions": { "type": "integer" },
+              "clicks": { "type": "integer" },
+              "cost": { "type": "string" },
+              "conversions": { "type": "number" },
+              "ctr": { "type": "string" }
+            }
+          },
+          "performance": {
+            "type": "object",
+            "properties": {
+              "accountAvgCtr": {
+                "type": "string",
+                "description": "Account average CTR for reference"
+              },
+              "ctrIndex": {
+                "type": "number",
+                "description": "Asset CTR / Account Avg CTR. >1 = above average, <1 = below average"
+              },
+              "tier": {
+                "type": "string",
+                "enum": ["TOP", "ABOVE_AVG", "AVERAGE", "BELOW_AVG", "POOR"],
+                "description": "Performance tier based on CTR index"
+              },
+              "suggestedAction": {
+                "type": "string",
+                "description": "Recommended action: Scale, Test, Monitor, Review, or Replace"
+              }
+            }
+          }
+        }
+      },
+      "Pattern": {
+        "type": "object",
+        "description": "A messaging pattern extracted from top performers or competitor research",
+        "properties": {
+          "id": { "type": "integer" },
+          "type": {
+            "type": "string",
+            "enum": [
+              "cta",
+              "benefit",
+              "urgency",
+              "social_proof",
+              "price",
+              "feature"
+            ],
+            "description": "Pattern category"
+          },
+          "text": {
+            "type": "string",
+            "description": "The actual pattern text (headline, CTA, benefit statement, etc.)"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "internal_top_performer",
+              "competitor",
+              "industry_research"
+            ],
+            "description": "Where this pattern came from"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "URL if from competitor/research source"
+          },
+          "ctrIndex": {
+            "type": "number",
+            "description": "Average CTR index when this pattern was used (only for internal patterns). >1 = above average."
+          },
+          "occurrences": {
+            "type": "integer",
+            "description": "How many times this pattern appears in the library"
+          },
+          "confidence": {
+            "type": "number",
+            "description": "AI extraction confidence score 0-1"
+          },
+          "market": {
+            "type": "string",
+            "description": "NO, SE, or null for both markets"
+          },
+          "similarity": {
+            "type": "string",
+            "description": "Cosine similarity score 0-1 (only for search_patterns results). Higher = more similar to query."
+          }
+        }
+      },
+      "CompetitorGap": {
+        "type": "object",
+        "description": "A competitor pattern with no close internal match",
+        "properties": {
+          "id": { "type": "integer" },
+          "type": {
+            "type": "string",
+            "enum": [
+              "cta",
+              "benefit",
+              "urgency",
+              "social_proof",
+              "price",
+              "feature"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "The competitor pattern text"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "Competitor URL where pattern was found"
+          },
+          "market": {
+            "type": "string",
+            "description": "NO, SE, or null"
+          },
+          "performance": {
+            "type": "object",
+            "properties": {
+              "occurrenceCount": {
+                "type": "integer",
+                "description": "How many competitors use this pattern"
+              },
+              "confidenceScore": {
+                "type": "number",
+                "description": "AI extraction confidence 0-1"
+              }
+            }
+          },
+          "closestInternal": {
+            "type": "object",
+            "description": "The closest internal pattern match (null if none)",
+            "properties": {
+              "text": { "type": "string" },
+              "similarity": {
+                "type": "number",
+                "description": "Similarity score 0-1"
+              }
+            }
+          }
+        }
+      },
+      "PatternStats": {
+        "type": "object",
+        "description": "Summary statistics for the pattern library",
+        "properties": {
+          "totalPatterns": { "type": "integer" },
+          "byType": {
+            "type": "object",
+            "description": "Count of patterns by type (cta, benefit, etc.)"
+          },
+          "bySource": {
+            "type": "object",
+            "description": "Count of patterns by source (internal, competitor, research)"
+          },
+          "topInternalCtrIndex": {
+            "type": "number",
+            "description": "Highest CTR index among internal top performers"
+          },
+          "avgCompetitorConfidence": {
+            "type": "number",
+            "description": "Average confidence score for competitor-extracted patterns"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    }
+  }
+}

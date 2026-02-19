@@ -1,0 +1,196 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Volterra Due Diligence API",
+    "description": "Semantic search API for investor due diligence questions about Volterra's business, financials, market, and product.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://your-project.supabase.co/functions/v1"
+    }
+  ],
+  "paths": {
+    "/gpt-due-diligence": {
+      "post": {
+        "operationId": "searchDueDiligence",
+        "summary": "Search due diligence documents",
+        "description": "Performs semantic search across Volterra's due diligence documents and Q&A pairs. Returns relevant documents ranked by similarity to the query.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing or invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SearchRequest": {
+        "type": "object",
+        "required": ["query"],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Natural language question or search query about Volterra",
+            "example": "What is Volterra's market position in Norway?"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 5,
+            "description": "Maximum number of results to return"
+          },
+          "market": {
+            "type": "string",
+            "enum": ["NO", "SE", "DE", "DK", "all"],
+            "description": "Filter results by market. NO=Norway, SE=Sweden, DE=Germany, DK=Denmark, all=no filter"
+          },
+          "category": {
+            "type": "string",
+            "enum": ["investor", "financial", "legal", "product", "market"],
+            "description": "Filter results by document category"
+          }
+        }
+      },
+      "SearchResponse": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The original search query"
+          },
+          "filters": {
+            "type": "object",
+            "properties": {
+              "market": {
+                "type": "string",
+                "description": "Applied market filter"
+              },
+              "category": {
+                "type": "string",
+                "description": "Applied category filter"
+              }
+            }
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of results returned"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchResult"
+            }
+          }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique document identifier"
+          },
+          "title": {
+            "type": "string",
+            "description": "Document or Q&A title"
+          },
+          "content": {
+            "type": "string",
+            "description": "Full document content or answer text"
+          },
+          "question": {
+            "type": "string",
+            "nullable": true,
+            "description": "Original question if this is a Q&A pair"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true,
+            "description": "Document category"
+          },
+          "market": {
+            "type": "string",
+            "nullable": true,
+            "description": "Associated market code"
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Source document citations"
+          },
+          "relevance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Semantic similarity score (0-1, higher is more relevant)"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Error message"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "API key for authentication"
+      }
+    }
+  }
+}

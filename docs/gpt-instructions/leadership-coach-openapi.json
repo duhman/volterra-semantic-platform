@@ -1,0 +1,189 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Leadership Coach API",
+    "description": "Semantic search across Volterra Leadership Playbook and Employee Handbook for executive coaching insights",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://your-project.supabase.co/functions/v1"
+    }
+  ],
+  "paths": {
+    "/gpt-leadership-coach": {
+      "post": {
+        "operationId": "searchLeadershipContent",
+        "x-openai-isConsequential": false,
+        "summary": "Search leadership coaching content",
+        "description": "Semantic search across the Leadership Playbook and Employee Handbook to find relevant management guidance, policies, and coaching insights",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing or invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SearchRequest": {
+        "type": "object",
+        "required": ["query"],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The search query - a natural language question or topic about leadership, management, or company policies",
+            "example": "How should I handle difficult performance conversations?"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 5,
+            "description": "Maximum number of results to return"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/SearchFilter"
+          }
+        }
+      },
+      "SearchFilter": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": ["playbook", "handbook"],
+            "description": "Filter results to a specific source document. 'playbook' for Leadership Playbook, 'handbook' for Employee Handbook"
+          }
+        }
+      },
+      "SearchResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchResult"
+            },
+            "description": "Array of matching document chunks, ordered by relevance"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Total number of results returned"
+          }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "The text content of the matching document chunk"
+          },
+          "source": {
+            "type": "string",
+            "description": "The title or identifier of the source document"
+          },
+          "relevance": {
+            "type": "string",
+            "description": "Similarity score between 0 and 1 (higher is more relevant)"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/ResultMetadata"
+          }
+        }
+      },
+      "ResultMetadata": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "type": "string",
+            "description": "Section header from the source document"
+          },
+          "parentHeader": {
+            "type": "string",
+            "description": "Parent section header if this is a subsection"
+          },
+          "level": {
+            "type": "integer",
+            "description": "Heading level in the document hierarchy"
+          },
+          "fileType": {
+            "type": "string",
+            "description": "Original file type (e.g., 'md', 'pdf')"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Error message describing what went wrong"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "API key for authentication. Contact administrator for access."
+      }
+    }
+  }
+}

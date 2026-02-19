@@ -1,0 +1,146 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Slack Insights API",
+    "description": "Semantic search over Volterra's #help-me-platform Slack threads",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://your-project.supabase.co/functions/v1"
+    }
+  ],
+  "paths": {
+    "/gpt-slack-insights": {
+      "post": {
+        "operationId": "searchSlackThreads",
+        "summary": "Search Slack threads for similar issues",
+        "description": "Performs semantic search across indexed #help-me-platform threads to find similar historical issues and their resolutions.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["query"],
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "description": "Search query describing the issue or topic"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "description": "Maximum number of results to return (1-20)",
+                    "default": 5,
+                    "minimum": 1,
+                    "maximum": 20
+                  },
+                  "channel_id": {
+                    "type": "string",
+                    "description": "Optional: Filter to specific Slack channel ID"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "query": {
+                      "type": "string"
+                    },
+                    "channel_filter": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "thread_ts": {
+                            "type": "string",
+                            "description": "Slack thread timestamp"
+                          },
+                          "channel": {
+                            "type": "string",
+                            "description": "Channel name"
+                          },
+                          "content": {
+                            "type": "string",
+                            "description": "Full thread content"
+                          },
+                          "participants": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "author": {
+                            "type": "string",
+                            "description": "Thread root author"
+                          },
+                          "messages": {
+                            "type": "integer",
+                            "description": "Number of messages in thread"
+                          },
+                          "date_start": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "date_end": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "slack_link": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "Slack permalink to thread"
+                          },
+                          "relevance": {
+                            "type": "number",
+                            "description": "Similarity score (0-1)"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {},
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "API key for Slack Insights GPT"
+      }
+    }
+  }
+}

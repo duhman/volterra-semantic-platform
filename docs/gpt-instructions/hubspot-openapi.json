@@ -1,0 +1,156 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HubSpot Ticket Search API",
+    "description": "Semantic search over Volterra's HubSpot support ticket transcripts",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://your-project.supabase.co/functions/v1"
+    }
+  ],
+  "paths": {
+    "/gpt-hubspot": {
+      "post": {
+        "operationId": "searchTickets",
+        "summary": "Search HubSpot ticket transcripts",
+        "description": "Performs semantic search across indexed HubSpot support ticket conversations to find similar historical issues and their resolutions.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["query"],
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "description": "Search query describing the issue or topic (min 3 characters)"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "description": "Maximum number of results to return (1-20)",
+                    "default": 5,
+                    "minimum": 1,
+                    "maximum": 20
+                  },
+                  "category": {
+                    "type": "string",
+                    "description": "Filter by ticket category"
+                  },
+                  "subcategory": {
+                    "type": "string",
+                    "description": "Filter by ticket subcategory"
+                  },
+                  "priority": {
+                    "type": "string",
+                    "description": "Filter by priority level",
+                    "enum": ["low", "medium", "high"]
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "Filter by language (en, no, sv, de)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "query": {
+                      "type": "string"
+                    },
+                    "filters": {
+                      "type": "object"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ticket_id": {
+                            "type": "string",
+                            "description": "HubSpot ticket ID"
+                          },
+                          "subject": {
+                            "type": "string",
+                            "description": "Ticket subject"
+                          },
+                          "content": {
+                            "type": "string",
+                            "description": "Full conversation transcript"
+                          },
+                          "customer_name": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "subcategory": {
+                            "type": "string"
+                          },
+                          "priority": {
+                            "type": "string"
+                          },
+                          "message_count": {
+                            "type": "integer"
+                          },
+                          "hubspot_link": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "Direct link to ticket in HubSpot"
+                          },
+                          "create_date": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "relevance": {
+                            "type": "number",
+                            "description": "Similarity score (0-1)"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing API key"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {},
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "API key for HubSpot Insights GPT"
+      }
+    }
+  }
+}
